@@ -1,13 +1,124 @@
 #pragma once
+#include <unordered_map>
 #ifndef PYTHON_INTERPRETER_EVALVISITOR_H
 #define PYTHON_INTERPRETER_EVALVISITOR_H
 
 
+#include "Python3Parser.h"
 #include "Python3ParserBaseVisitor.h"
+#include "include/int2048.h"
 
+#include <any>
+#include <map>
+#include <string>
 
 class EvalVisitor : public Python3ParserBaseVisitor {
 	// TODO: override all methods of Python3ParserBaseVisitor
+	public:
+		enum class kind { None, Bool, Int, Float, Str, Tuple};
+		struct judge 
+		{
+			kind curkind = kind::None;
+			bool is_none()
+			{
+				return curkind == kind::None;
+			}
+
+			bool boolval = 0;
+			sjtu::int2048 intval = 0;
+			double realval = 0;
+			std::string sval;
+			std::vector<judge> tupleval;
+			bool is_tuple()
+			{
+				return curkind == kind::Tuple;
+			}
+			bool is_number_boolintfloat()
+			{
+				if(curkind == kind::Bool) return 1;
+				if(curkind == kind::Int) return 1;
+				if(curkind == kind::Float) return 1;
+				return 0;
+			}
+
+			judge()
+			{
+				
+			}
+
+			static judge none()
+			{
+				return judge();
+			}
+			static judge create_bool(bool v)
+			{
+				judge cur;
+				cur.curkind = kind::Bool;
+				cur.boolval = v;
+				return cur;
+			}
+			static judge create_int(const sjtu::int2048 &v)
+			{
+				judge cur;
+				cur.curkind = kind::Int;
+				cur.intval = v;
+				return cur;
+			}
+			static judge creat_float(double v)
+			{
+				judge cur;
+				cur.curkind = kind::Float;
+				cur.realval = v;
+				return cur;
+			}
+			static judge creat_str(const std::string &v)
+			{
+				judge cur;
+				cur.curkind = kind::Str;
+				cur.sval = v;
+				return cur;
+			}
+			static judge create_tuple(std::vector<judge> v)
+			{
+				judge cur;
+				cur.curkind = kind::Tuple;
+				cur.tupleval = v;
+				return cur;
+			}
+
+		};
+
+		bool is_zero_int(const sjtu::int2048 &A);
+		std::string trans_int_to_string(sjtu::int2048 A);
+		double trans_int_to_double(sjtu::int2048 A);
+		long long trans_int_to_longlong(sjtu::int2048 A);
+		sjtu::int2048 trans_bool_to_int2048(const judge &A);
+
+		std::string type_name(const judge &A);
+		bool is_true(const judge &A);
+		std::string displaying(const judge &A);
+		sjtu::int2048 to_int2048(const judge &A);
+		double to_double(const judge &A);
+		judge makeminus(const judge &A);
+		judge makeplus(const judge &A);
+		void float_division_mod(double a,double b,double &q,double &r);
+		judge binary_op(const std::string &op, judge a, judge b);
+
+
+		
+		std::unordered_map<std::string, judge> global_vari;
+		std::vector<std::unordered_map<std::string, judge>> tot_frame;
+
+		judge *find_variable(const std::string &name);
+	    void define_or_assign(const std::string &name, judge val);
+
+
+		judge take(std::any result);
+
+		std::any visitFile_input(Python3Parser::File_inputContext *ctx) override;
+		std::any visitExpr_stmt(Python3Parser::Expr_stmtContext *ctx) override;
+		std::any visitAtom(Python3Parser::AtomContext *ctx) override;
+		std::any visitAtom_expr(Python3Parser::Atom_exprContext *ctx) override;
 };
 
 
