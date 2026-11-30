@@ -5,7 +5,7 @@
 #include <iostream>
 #include <any>
 
-EvalVisitor::judge EvalVisitor::take(std::any result)
+EvalVisitor::judge EvalVisitor::take(std::any result)//用来负责将算出的值转为可保存的judge
 {
     if(!result.has_value())
     {

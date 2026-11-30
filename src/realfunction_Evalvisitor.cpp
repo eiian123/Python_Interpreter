@@ -3,6 +3,7 @@
 #include "Python3Lexer.h"
 
 #include <cstddef>
+#include <stdexcept>
 #include <unordered_map>
 #include <vector>
 
@@ -51,37 +52,65 @@ void EvalVisitor::define_or_assign(const std::string &name, judge value)
 
 void EvalVisitor::assign_to(Python3Parser::TestlistContext *t, const judge &val)
 {
-    define_or_assign(t->test(0)->getText(), val);
+    auto tests = t->test();
+    if(tests.size() == 1)
+    {
+        define_or_assign(t->test(0)->getText(), val);
+    }
+    
 }
 
 
 EvalVisitor::judge EvalVisitor::eval_rhs(Python3Parser::TestlistContext *t)
 {
-    return take(visit(t->test(0)));
+    auto tests = t->test();
+    if(tests.size() == 1)
+    {
+        return take(visit(t->test(0)));
+    }
+    std::vector<judge> res_test;
+    for(auto it = tests.begin(); it != tests.end(); it++)
+    {
+        res_test.push_back(take(visit(*it)));
+    }
+    return judge::create_tuple(res_test);
 }
 
 
+
+
+
+//下面开始是规定的处理函数——————————————
+
 std::any EvalVisitor::visitFile_input(Python3Parser::File_inputContext *ctx)
 {
-    for(auto it = ctx->stmt().begin(); it != ctx->stmt().end(); it++)
+    for(int i = 0; i < ctx->stmt().size(); i++)
     {
-        visit(*it);
+        visit(ctx->stmt(i));
     }
     return std::any();
 }
 
 
-
 std::any EvalVisitor::visitExpr_stmt(Python3Parser::Expr_stmtContext *ctx)
 {
     auto lists = ctx->testlist();
+    // if(ctx->augassign())
+    // {
+    //     do_augassign(lists[0], ctx->augassign()->getText(),lists[1]);
+    //     return std::any();
+    // }
+
     if(lists.size() == 1)//表达式
     {
         visit(lists[0]);
         return std::any();
     }
-    judge rhs = eval_rhs(lists[1]);
-    assign_to(lists[0],rhs);
+    judge rhs = eval_rhs(lists.back());
+    for(int i = lists.size() - 2; i >= 0 ; i--)
+    {
+        assign_to(lists[i],rhs);
+    }
     return std::any();
 }
 
@@ -96,10 +125,50 @@ std::any EvalVisitor::visitStmt(Python3Parser::StmtContext *ctx)
 		
 std::any EvalVisitor::visitAtom(Python3Parser::AtomContext *ctx)
 {
-
+    if(ctx->NAME())
+    {
+        judge *cur = find_variable(ctx->NAME()->getText());
+        if(cur == nullptr)
+        {
+            throw std::runtime_error("RE");
+        }
+        return *cur;
+    }
+    if(ctx->NUMBER())
+    {
+        std::string s = ctx->NUMBER()->getText();
+        if(s.find('.') != std::string::npos)
+        {
+            return judge::creat_float(std::stod(s));
+        }
+        return judge::create_int(sjtu::int2048(s));
+    }
+    if(ctx->TRUE()) return judge::create_bool(1);
+    if(ctx->FALSE()) return judge::create_bool(0);
+    if(ctx->NONE()) return judge::none();
+    if(ctx->test()) return visit(ctx->test());
+    if(!ctx->STRING().empty())
+    {
+        std::string tmp;
+        for(int i = 0; i < ctx->STRING().size(); i++)
+        {
+            tmp += deal_transform(ctx->STRING(i)->getText());
+        }
+        return judge::creat_str(tmp);
+    }
+    if(ctx->format_string())
+    {
+        return visit(ctx->format_string());
+    }
+    throw std::runtime_error("RE");
 }
 		
 std::any EvalVisitor::visitAtom_expr(Python3Parser::Atom_exprContext *ctx) 
 {
-
+    if(ctx->trailer() == nullptr) return visit(ctx->atom());
+    if(ctx->atom()->NAME())
+    {
+        return basic_name(ctx->atom()->NAME()->getText(), ctx->trailer());
+    }
+    throw std::runtime_error("RE");
 }

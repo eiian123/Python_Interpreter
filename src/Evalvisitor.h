@@ -19,7 +19,7 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 		struct judge 
 		{
 			kind curkind = kind::None;
-			bool is_none()
+			bool is_none() const
 			{
 				return curkind == kind::None;
 			}
@@ -29,11 +29,11 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 			double realval = 0;
 			std::string sval;
 			std::vector<judge> tupleval;
-			bool is_tuple()
+			bool is_tuple() const
 			{
 				return curkind == kind::Tuple;
 			}
-			bool is_number_boolintfloat()
+			bool is_number_boolintfloat() const
 			{
 				if(curkind == kind::Bool) return 1;
 				if(curkind == kind::Int) return 1;
@@ -97,14 +97,18 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 		std::string type_name(const judge &A);
 		bool is_true(const judge &A);
 		std::string displaying(const judge &A);
+		judge basic_func(const std::string &name, std::vector<judge> &val);
+		judge basic_name(const std::string &name, Python3Parser::TrailerContext *trailer);
+
+
 		sjtu::int2048 to_int2048(const judge &A);
 		double to_double(const judge &A);
 		judge makeminus(const judge &A);
 		judge makeplus(const judge &A);
 		void float_division_mod(double a,double b,double &q,double &r);
 		judge binary_op(const std::string &op, judge a, judge b);
-
-
+		int compare(const judge &a, const judge &b);
+		bool is_equal(const judge &a, const judge &b);
 		
 		std::unordered_map<std::string, judge> global_vari;
 		std::vector<std::unordered_map<std::string, judge>> tot_frame;
@@ -112,10 +116,12 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 		judge *find_variable(const std::string &name);
 	    void define_or_assign(const std::string &name, judge val);
 
-
 		judge take(std::any result);
 		judge eval_rhs(Python3Parser::TestlistContext *t);
 		void assign_to(Python3Parser::TestlistContext *t, const judge &val);
+
+		std::string adapt_to_string(const std::string &s);
+		std::string deal_transform(const std::string &s);
 
 		std::any visitFile_input(Python3Parser::File_inputContext *ctx) override;
 		std::any visitExpr_stmt(Python3Parser::Expr_stmtContext *ctx) override;

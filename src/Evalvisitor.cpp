@@ -1,16 +1,17 @@
 #include "Evalvisitor.h"
 #include "include/int2048.h"
 #include "Python3Lexer.h"
-#include <complex>
-#include <cstddef>
+
 #include <iostream>
 #include <stdexcept>
 #include <string>
 #include <any>
 #include <algorithm>
 #include <utility>
+#include <vector>
 
-//专门处理int2048：判断0/转字符串/
+//专门处理int2048：判断0/转字符串/......
+//以及一些其他的类型转换
 bool EvalVisitor::is_zero_int(const sjtu::int2048 &A)
 {
     for(int i = 0; i < A.digits.size(); i++)
@@ -73,7 +74,32 @@ sjtu::int2048 EvalVisitor::trans_bool_to_int2048(const judge &A)
     return A.intval;
 }
 
+sjtu::int2048 EvalVisitor::to_int2048(const judge &A)
+{
+    if(A.curkind == kind::Bool) return sjtu::int2048(A.boolval);
+    if(A.curkind == kind::Int) return A.intval;
+    if(A.curkind == kind::Float)
+    {
+        return sjtu::int2048(static_cast<long long>(A.realval));
+    }
+    if(A.curkind == kind::Str)
+    {
+        return sjtu::int2048(A.sval);
+    }
+    throw std::runtime_error("RUNTIME ERROR : transform tuple/none to int2048");
+}
 
+double EvalVisitor::to_double(const judge &A)
+{
+    if(A.curkind == kind::Bool) return A.boolval;
+    if(A.curkind == kind::Float) return A.realval;
+    if(A.curkind == kind::Int) return trans_int_to_double(A.intval);
+    if(A.curkind == kind::Str) return std::stod(A.sval);
+    throw std::runtime_error("RUNTIME ERROR : transform tuple/none to double");
+}
+
+
+//比较普遍的基本函数（名称 judge的转换）
 
 std::string EvalVisitor::type_name(const judge &A)
 {
@@ -130,30 +156,42 @@ std::string EvalVisitor::displaying(const judge &A)
     return "";
 }
 
-sjtu::int2048 EvalVisitor::to_int2048(const judge &A)
+EvalVisitor::judge EvalVisitor::basic_func(const std::string &name, std::vector<judge> &val)
 {
-    if(A.curkind == kind::Bool) return sjtu::int2048(A.boolval);
-    if(A.curkind == kind::Int) return A.intval;
-    if(A.curkind == kind::Float)
+    if(name == "print")
     {
-        return sjtu::int2048(static_cast<long long>(A.realval));
+        for(int i = 0; i < val.size(); i++)
+        {
+            if(i != 0) std::cout << ' ';
+            std::cout << displaying(val[i]);
+        }
+        std::cout << '\n';
+        return judge::none();
     }
-    if(A.curkind == kind::Str)
-    {
-        return sjtu::int2048(A.sval);
-    }
-    throw std::runtime_error("RUNTIME ERROR : transform tuple/none to int2048");
+    if(name == "int")   return judge::create_int(to_int2048(val[0]));
+    if(name == "float") return judge::creat_float(to_double(val[0]));
+    if(name == "str")   return judge::creat_str(displaying(val[0]));
+    if(name == "bool")  return judge::create_bool(is_true(val[0]));
+    throw std::runtime_error("NO ref");
 }
 
-double EvalVisitor::to_double(const judge &A)
+EvalVisitor::judge EvalVisitor::basic_name(const std::string &name, Python3Parser::TrailerContext *trailer)
 {
-    if(A.curkind == kind::Bool) return A.boolval;
-    if(A.curkind == kind::Float) return A.realval;
-    if(A.curkind == kind::Int) return trans_int_to_double(A.intval);
-    if(A.curkind == kind::Str) return std::stod(A.sval);
-    throw std::runtime_error("RUNTIME ERROR : transform tuple/none to double");
+    std::vector<judge> args;
+    auto *arglist = trailer->arglist();
+    if(arglist)
+    {
+        for(auto *arg : arglist->argument())
+        {
+            args.push_back(take(visit(arg->test(0))));
+        }
+    }
+    return basic_func(name, args);
 }
 
+//运算相关
+
+//1.对judge进行正负号翻转处理
 EvalVisitor::judge EvalVisitor::makeminus(const judge &A)
 {
     if(A.curkind == kind::Bool)
@@ -190,12 +228,14 @@ EvalVisitor::judge EvalVisitor::makeplus(const judge &A)
     throw std::runtime_error("RE");
 }
 
+//2.实数的// %
 void EvalVisitor::float_division_mod(double a,double b,double &q,double &r)
 {
     q = floor(a/b);
     r = a - q * b;
 }
 
+//3.真正的运算
 EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, judge a, judge b)
 {
     if(op == "+" && a.curkind == kind::Str && b.curkind == kind::Str)
@@ -207,9 +247,9 @@ EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, judge a, judge 
     {
         if(b.curkind == kind::Bool || b.curkind == kind::Int)
         {
-            sjtu::int2048 n = trans_bool_to_int2048(b);
+            long long n = trans_int_to_longlong(trans_bool_to_int2048(b));
             std::string tmp;
-            for(sjtu::int2048 i = 0; i < n; i += 1)
+            for(long long i = 0; i < n; i += 1)
             {
                 tmp += a.sval;
             }
@@ -224,9 +264,9 @@ EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, judge a, judge 
     {
         if(a.curkind == kind::Bool || a.curkind == kind::Int)
         {
-            sjtu::int2048 n = trans_bool_to_int2048(a);
+            long long n = trans_int_to_longlong(trans_bool_to_int2048(a));
             std::string tmp;
-            for(sjtu::int2048 i = 0; i < n; i += 1)
+            for(long long i = 0; i < n; i += 1)
             {
                 tmp += b.sval;
             }
@@ -286,4 +326,50 @@ EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, judge a, judge 
     throw std::runtime_error("RE");
 }
 
+//4.比较大小
+int EvalVisitor::compare(const judge &a, const judge &b)
+{
+    if(a.is_number_boolintfloat() && b.is_number_boolintfloat())
+    {
+        if(a.curkind == kind::Float || b.curkind == kind::Float)
+        {
+            double tmp1 = to_double(a);
+            double tmp2 = to_double(b);
+            if(tmp1 < tmp2) return -1;
+            if(tmp1 > tmp2) return 1;
+            return 0;
+        }
+        sjtu::int2048 tmp1 = to_int2048(a), tmp2 = to_int2048(b);
+        if(tmp1 < tmp2) return -1;
+        if(tmp1 > tmp2) return 1;
+        return 0;
+    }
+    if(a.curkind == kind::Str && b.curkind == kind::Str)
+    {
+        if(a.sval < b.sval) return -1;
+        if(a.sval > b.sval) return 1;
+        return 0;
+    }
+    if(a.curkind == kind::None && b.curkind == kind::None)
+    {
+        return 0;
+    }
+    throw std::runtime_error("RE");
+}
 
+bool EvalVisitor::is_equal(const judge &a, const judge &b)
+{
+    if(a.is_number_boolintfloat() && b.is_number_boolintfloat())
+    {
+        return compare(a, b) == 0;
+    }
+    if(a.curkind == kind::Str && b.curkind == kind::Str)
+    {
+        return a.sval == b.sval;
+    }
+    if(a.curkind == kind::None && b.curkind == kind::None)
+    {
+        return 1;
+    }
+    return 0;
+}
