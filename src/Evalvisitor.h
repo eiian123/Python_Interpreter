@@ -88,11 +88,13 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 
 		};
 
-		bool is_zero_int(const sjtu::int2048 &A);
 		std::string trans_int_to_string(sjtu::int2048 A);
 		double trans_int_to_double(sjtu::int2048 A);
 		long long trans_int_to_longlong(sjtu::int2048 A);
 		sjtu::int2048 trans_bool_to_int2048(const judge &A);
+		sjtu::int2048 to_int2048(const judge &A);
+		double to_double(const judge &A);
+
 
 		std::string type_name(const judge &A);
 		bool is_true(const judge &A);
@@ -100,9 +102,6 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 		judge basic_func(const std::string &name, std::vector<judge> &val);
 		judge basic_name(const std::string &name, Python3Parser::TrailerContext *trailer);
 
-
-		sjtu::int2048 to_int2048(const judge &A);
-		double to_double(const judge &A);
 		judge makeminus(const judge &A);
 		judge makeplus(const judge &A);
 		void float_division_mod(double a,double b,double &q,double &r);
@@ -132,6 +131,11 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 		std::any visitFactor(Python3Parser::FactorContext *ctx) override;
 		std::any visitTerm(Python3Parser::TermContext *ctx) override;
 		std::any visitArith_expr(Python3Parser::Arith_exprContext *ctx) override;
+
+		std::any visitComparison(Python3Parser::ComparisonContext *ctx);
+		std::any visitNot_test(Python3Parser::Not_testContext *ctx);
+		std::any visitAnd_test(Python3Parser::And_testContext *ctx);
+		std::any visitOr_test(Python3Parser::Or_testContext *ctx);
 };
 
 

@@ -12,14 +12,6 @@
 
 //专门处理int2048：判断0/转字符串/......
 //以及一些其他的类型转换
-bool EvalVisitor::is_zero_int(const sjtu::int2048 &A)
-{
-    for(int i = 0; i < A.digits.size(); i++)
-    {
-        if(A.digits[i] != 0) return 0;
-    }
-    return 1;
-}
 
 std::string EvalVisitor::trans_int_to_string(sjtu::int2048 A)
 {
@@ -99,8 +91,6 @@ double EvalVisitor::to_double(const judge &A)
 }
 
 
-//比较普遍的基本函数（名称 judge的转换）
-
 std::string EvalVisitor::type_name(const judge &A)
 {
     switch(A.curkind)
@@ -126,7 +116,7 @@ bool EvalVisitor::is_true(const judge &A)
     }
     if(A.curkind == kind::Int)
     {
-        if(is_zero_int(A.intval)) return 0;
+        if(A.intval == 0) return 0;
         return 1;
     }
     if(A.curkind == kind::Str)
@@ -191,7 +181,6 @@ EvalVisitor::judge EvalVisitor::basic_name(const std::string &name, Python3Parse
 
 //运算相关
 
-//1.对judge进行正负号翻转处理
 EvalVisitor::judge EvalVisitor::makeminus(const judge &A)
 {
     if(A.curkind == kind::Bool)
@@ -228,14 +217,12 @@ EvalVisitor::judge EvalVisitor::makeplus(const judge &A)
     throw std::runtime_error("RE");
 }
 
-//2.实数的// %
 void EvalVisitor::float_division_mod(double a,double b,double &q,double &r)
 {
     q = floor(a/b);
     r = a - q * b;
 }
 
-//3.真正的运算
 EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, judge a, judge b)
 {
     if(op == "+" && a.curkind == kind::Str && b.curkind == kind::Str)
@@ -326,7 +313,6 @@ EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, judge a, judge 
     throw std::runtime_error("RE");
 }
 
-//4.比较大小
 int EvalVisitor::compare(const judge &a, const judge &b)
 {
     if(a.is_number_boolintfloat() && b.is_number_boolintfloat())

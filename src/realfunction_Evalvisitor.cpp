@@ -213,3 +213,72 @@ std::any EvalVisitor::visitArith_expr(Python3Parser::Arith_exprContext *ctx)
     }
     return tmp;
 }
+
+std::any EvalVisitor::visitComparison(Python3Parser::ComparisonContext *ctx)
+{
+    judge lhs = take(visit(ctx->arith_expr(0)));
+    if(ctx->comp_op().size() == 0) return lhs;
+    int ans = 0;
+    for(int i = 0; i < ctx->comp_op().size(); i++)
+    {
+        judge rhs = take(visit(ctx->arith_expr(i + 1)));
+        std::string op = ctx->comp_op(i)->getText();
+        if(op == "==" || op == "!=")
+        {
+            ans = is_equal(lhs, rhs);
+            if(op == "!=") ans = ans^1;
+        }
+        else
+        {
+            ans = compare(lhs, rhs);
+            if(op == "<") ans = (ans == -1);
+            if(op == ">") ans = (ans == 1);
+            if(op == "<=") ans = (ans <= 0);
+            if(op == ">=") ans = (ans >= 0);
+        }
+        if(ans == 0) return judge::create_bool(0);//非常不幸😟因为是用的judge&函数返回必须是any，所以之后再利用take转换必须保证any里面是judge类型，所以不能放int/bool*******
+        lhs = rhs;
+    }
+    return judge::create_bool(1);
+}
+
+std::any EvalVisitor::visitNot_test(Python3Parser::Not_testContext *ctx)
+{
+    if(ctx->NOT())
+    {
+        judge cur = take(visit(ctx->not_test()));
+        if(is_true(cur)) return 1;
+        return judge::create_bool(0);
+    }
+    return visit(ctx->comparison());
+}
+
+std::any EvalVisitor::visitAnd_test(Python3Parser::And_testContext *ctx)
+{
+    int sz = ctx->not_test().size();
+    auto tst = ctx->not_test();
+    if(sz == 1) return visit(tst[0]);
+    for(int i = 0; i < sz; i++)
+    {
+        if(!is_true(take(visit(tst[i]))))
+        {
+            return judge::create_bool(0);
+        }
+    }
+    return judge::create_bool(1);
+}
+
+std::any EvalVisitor::visitOr_test(Python3Parser::Or_testContext *ctx)
+{
+    auto tst = ctx->and_test();
+    int sz = tst.size();
+    if(sz == 1) return visit(tst[0]);
+    for(int i = 0;i < sz; i++)
+    {
+        if(is_true(take(visit(tst[i]))))
+        {
+            return judge::create_bool(1);
+        }
+    }
+    return judge::create_bool(0);
+}
