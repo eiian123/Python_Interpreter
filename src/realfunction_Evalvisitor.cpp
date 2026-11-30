@@ -152,7 +152,7 @@ std::any EvalVisitor::visitAtom(Python3Parser::AtomContext *ctx)
         std::string tmp;
         for(int i = 0; i < ctx->STRING().size(); i++)
         {
-            tmp += deal_transform(ctx->STRING(i)->getText());
+            tmp += adapt_to_string(ctx->STRING(i)->getText());//这里小心调用函数的错误********
         }
         return judge::creat_str(tmp);
     }
