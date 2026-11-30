@@ -114,9 +114,12 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 
 
 		judge take(std::any result);
+		judge eval_rhs(Python3Parser::TestlistContext *t);
+		void assign_to(Python3Parser::TestlistContext *t, const judge &val);
 
 		std::any visitFile_input(Python3Parser::File_inputContext *ctx) override;
 		std::any visitExpr_stmt(Python3Parser::Expr_stmtContext *ctx) override;
+		std::any visitStmt(Python3Parser::StmtContext *ctx) override;
 		std::any visitAtom(Python3Parser::AtomContext *ctx) override;
 		std::any visitAtom_expr(Python3Parser::Atom_exprContext *ctx) override;
 };

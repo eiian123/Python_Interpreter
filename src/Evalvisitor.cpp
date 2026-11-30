@@ -9,7 +9,6 @@
 #include <any>
 #include <algorithm>
 #include <utility>
-const double epsilon = 1e-14;
 
 //专门处理int2048：判断0/转字符串/
 bool EvalVisitor::is_zero_int(const sjtu::int2048 &A)
@@ -42,9 +41,9 @@ std::string EvalVisitor::trans_int_to_string(sjtu::int2048 A)
 double EvalVisitor::trans_int_to_double(sjtu::int2048 A)
 {
     A.popzero();
-    size_t n = A.digits.size();
+    int n = A.digits.size();
     double d = 0;
-    for(size_t i = n - 1; i >= 0; i--)
+    for(int i = n - 1; i >= 0; i--)
     {
         d = d * 1e9;
         d += static_cast<double>(A.digits[i]);
@@ -55,9 +54,9 @@ double EvalVisitor::trans_int_to_double(sjtu::int2048 A)
 long long EvalVisitor::trans_int_to_longlong(sjtu::int2048 A)
 {
     A.popzero();
-    size_t n = A.digits.size();
+    int n = A.digits.size();
     long long d = 0;
-    for(size_t i = n - 1; i >= 0; i--)
+    for(int i = n - 1; i >= 0; i--)
     {
         d = d * 1ll * 1000000000 + A.digits[i];
     }
@@ -87,6 +86,7 @@ std::string EvalVisitor::type_name(const judge &A)
         case kind::Str: return "str";
         case kind::Tuple: return "tuple";
     }
+    return "NoneType";
 }
 
 bool EvalVisitor::is_true(const judge &A)
@@ -95,7 +95,7 @@ bool EvalVisitor::is_true(const judge &A)
     if(A.curkind == kind::Bool) return A.boolval;
     if(A.curkind == kind::Float)
     {
-        if(fabs(A.realval - 0.0) < epsilon) return 0;
+        if(A.realval == 0.0) return 0;
         return 1;
     }
     if(A.curkind == kind::Int)
@@ -127,6 +127,7 @@ std::string EvalVisitor::displaying(const judge &A)
     }
     if(A.curkind == kind::Str) return A.sval;
     if(A.curkind == kind::Tuple) throw std::runtime_error("RUNTIME ERROR——printing tuple");
+    return "";
 }
 
 sjtu::int2048 EvalVisitor::to_int2048(const judge &A)
@@ -264,7 +265,7 @@ EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, judge a, judge 
     }
     else
     {
-        tmp1 = a;
+        tmp1 = a.realval;
     }
     if(b.curkind != kind::Float)
     {
@@ -272,7 +273,7 @@ EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, judge a, judge 
     }
     else
     {
-        tmp2 = b;
+        tmp2 = b.realval;
     }
     if(op == "+") return judge::creat_float(tmp1 + tmp2);
     if(op == "-") return judge::creat_float(tmp1 - tmp2);
@@ -285,11 +286,4 @@ EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, judge a, judge 
     throw std::runtime_error("RE");
 }
 
-// int EvalVisitor::compare(const judge &a, const judge &b)
-// {
-//     if(a.is_number_boolintfloat() && b.is_number_boolintfloat())
-//     {
-
-//     }
-// }
 

@@ -49,11 +49,15 @@ void EvalVisitor::define_or_assign(const std::string &name, judge value)
     else global_vari[name] = value;
 }
 
+void EvalVisitor::assign_to(Python3Parser::TestlistContext *t, const judge &val)
+{
+    define_or_assign(t->test(0)->getText(), val);
+}
 
 
 EvalVisitor::judge EvalVisitor::eval_rhs(Python3Parser::TestlistContext *t)
 {
-    return take();
+    return take(visit(t->test(0)));
 }
 
 
@@ -65,6 +69,7 @@ std::any EvalVisitor::visitFile_input(Python3Parser::File_inputContext *ctx)
     }
     return std::any();
 }
+
 
 
 std::any EvalVisitor::visitExpr_stmt(Python3Parser::Expr_stmtContext *ctx)
@@ -89,9 +94,12 @@ std::any EvalVisitor::visitStmt(Python3Parser::StmtContext *ctx)
     return visit(ctx->compound_stmt());
 }
 		
-std::any visitAtom(Python3Parser::AtomContext *ctx) override
+std::any EvalVisitor::visitAtom(Python3Parser::AtomContext *ctx)
 {
 
 }
 		
-std::any visitAtom_expr(Python3Parser::Atom_exprContext *ctx) override;
+std::any EvalVisitor::visitAtom_expr(Python3Parser::Atom_exprContext *ctx) 
+{
+
+}
