@@ -128,6 +128,10 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 		std::any visitStmt(Python3Parser::StmtContext *ctx) override;
 		std::any visitAtom(Python3Parser::AtomContext *ctx) override;
 		std::any visitAtom_expr(Python3Parser::Atom_exprContext *ctx) override;
+
+		std::any visitFactor(Python3Parser::FactorContext *ctx) override;
+		std::any visitTerm(Python3Parser::TermContext *ctx) override;
+		std::any visitArith_expr(Python3Parser::Arith_exprContext *ctx) override;
 };
 
 

@@ -122,6 +122,8 @@ std::any EvalVisitor::visitStmt(Python3Parser::StmtContext *ctx)
     }
     return visit(ctx->compound_stmt());
 }
+
+
 		
 std::any EvalVisitor::visitAtom(Python3Parser::AtomContext *ctx)
 {
@@ -171,4 +173,43 @@ std::any EvalVisitor::visitAtom_expr(Python3Parser::Atom_exprContext *ctx)
         return basic_name(ctx->atom()->NAME()->getText(), ctx->trailer());
     }
     throw std::runtime_error("RE");
+}
+
+
+std::any EvalVisitor::visitFactor(Python3Parser::FactorContext *ctx)
+{
+    if(ctx->atom_expr())
+    {
+        return visit(ctx->atom_expr());
+    }
+    if(ctx->MINUS())
+    {
+        return makeminus(take(visit(ctx->factor())));
+    }
+    else 
+    {
+        return makeplus(take(visit(ctx->factor())));
+    }
+}
+
+std::any EvalVisitor::visitTerm(Python3Parser::TermContext *ctx)
+{
+    auto factors = ctx->factor();
+    judge tmp = take(visit(factors[0]));
+    for(int i = 1; i < factors.size(); i++)
+    {
+        tmp = binary_op(ctx->muldivmod_op(i - 1)->getText(), tmp, take(visit(factors[i])));
+    }
+    return tmp;
+}
+
+std::any EvalVisitor::visitArith_expr(Python3Parser::Arith_exprContext *ctx)
+{
+    auto terms = ctx->term();
+    judge tmp = take(visit(terms[0]));
+    for(int i = 1; i < terms.size(); i++)
+    {
+        tmp = binary_op(ctx->addorsub_op(i - 1)->getText(), tmp, take(visit(terms[i])));
+    }
+    return tmp;
 }
