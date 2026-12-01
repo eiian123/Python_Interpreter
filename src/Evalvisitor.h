@@ -89,9 +89,9 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 
 		};
 
-		std::string trans_int_to_string(sjtu::int2048 A);
-		double trans_int_to_double(sjtu::int2048 A);
-		long long trans_int_to_longlong(sjtu::int2048 A);
+		std::string trans_int_to_string(const sjtu::int2048 &A);
+		double trans_int_to_double(const sjtu::int2048 &A);
+		long long trans_int_to_longlong(const sjtu::int2048 &A);
 		sjtu::int2048 trans_bool_to_int2048(const judge &A);
 		sjtu::int2048 to_int2048(const judge &A);
 		double to_double(const judge &A);
@@ -105,7 +105,7 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 		judge makeminus(const judge &A);
 		judge makeplus(const judge &A);
 		void float_division_mod(double a,double b,double &q,double &r);
-		judge binary_op(const std::string &op, judge a, judge b);
+		judge binary_op(const std::string &op, const judge &a, const judge &b);
 		int compare(const judge &a, const judge &b);
 		bool is_equal(const judge &a, const judge &b);
 		

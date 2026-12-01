@@ -13,9 +13,8 @@
 //专门处理int2048：判断0/转字符串/......
 //以及一些其他的类型转换
 
-std::string EvalVisitor::trans_int_to_string(sjtu::int2048 A)
+std::string EvalVisitor::trans_int_to_string(const sjtu::int2048 &A)
 {
-    A.popzero();
     int n = A.digits.size();
     if(n == 0) return "0";
     std::string s;
@@ -31,9 +30,8 @@ std::string EvalVisitor::trans_int_to_string(sjtu::int2048 A)
     return s;
 }
 
-double EvalVisitor::trans_int_to_double(sjtu::int2048 A)
+double EvalVisitor::trans_int_to_double(const sjtu::int2048 &A)
 {
-    A.popzero();
     int n = A.digits.size();
     double d = 0;
     for(int i = n - 1; i >= 0; i--)
@@ -44,9 +42,8 @@ double EvalVisitor::trans_int_to_double(sjtu::int2048 A)
     if(A.sign == 0) d = -d;
     return d;
 }
-long long EvalVisitor::trans_int_to_longlong(sjtu::int2048 A)
+long long EvalVisitor::trans_int_to_longlong(const sjtu::int2048 &A)
 {
-    A.popzero();
     int n = A.digits.size();
     long long d = 0;
     for(int i = n - 1; i >= 0; i--)
@@ -138,7 +135,7 @@ EvalVisitor::judge EvalVisitor::basic_func(const std::string &name, std::vector<
     {
         for(int i = 0; i < val.size(); i++)
         {
-            if(i != 0) std::cout << ' ';
+            if(i != 0) std::printf(" ");
             std::cout << displaying(val[i]);
         }
         std::cout << '\n';
@@ -210,7 +207,7 @@ void EvalVisitor::float_division_mod(double a,double b,double &q,double &r)
     r = a - q * b;
 }
 
-EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, judge a, judge b)
+EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, const judge &a, const judge &b)
 {
     if(op == "+" && a.curkind == kind::Str && b.curkind == kind::Str)
     {
