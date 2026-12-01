@@ -91,20 +91,6 @@ double EvalVisitor::to_double(const judge &A)
 }
 
 
-std::string EvalVisitor::type_name(const judge &A)
-{
-    switch(A.curkind)
-    {
-        case kind::None : return "NoneType";
-        case kind::Bool : return "bool";
-        case kind::Int: return "int";
-        case kind::Float: return "float";
-        case kind::Str: return "str";
-        case kind::Tuple: return "tuple";
-    }
-    return "NoneType";
-}
-
 bool EvalVisitor::is_true(const judge &A)
 {
     if(A.curkind == kind::None) return 0;
@@ -162,6 +148,7 @@ EvalVisitor::judge EvalVisitor::basic_func(const std::string &name, std::vector<
     if(name == "float") return judge::creat_float(to_double(val[0]));
     if(name == "str")   return judge::creat_str(displaying(val[0]));
     if(name == "bool")  return judge::create_bool(is_true(val[0]));
+    //std::cout << "HERECANACHIEVE"  << std::endl;
     throw std::runtime_error("NO ref");
 }
 

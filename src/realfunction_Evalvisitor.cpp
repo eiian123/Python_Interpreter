@@ -67,7 +67,12 @@ EvalVisitor::judge EvalVisitor::eval_rhs(Python3Parser::TestlistContext *t)
 }
 
 
-
+struct breaksignal {};
+struct continuesignal {};
+struct returnsignal
+{
+    EvalVisitor::judge sig;
+};
 
 
 //下面开始是规定的处理函数——————————————
@@ -172,11 +177,68 @@ std::any EvalVisitor::visitAtom(Python3Parser::AtomContext *ctx)
 std::any EvalVisitor::visitAtom_expr(Python3Parser::Atom_exprContext *ctx) 
 {
     if(ctx->trailer() == nullptr) return visit(ctx->atom());
-    if(ctx->atom()->NAME())
+    std::string name = ctx->atom()->NAME()->getText();
+
+    if(!f.count(name))
     {
         return basic_name(ctx->atom()->NAME()->getText(), ctx->trailer());
     }
-    throw std::runtime_error("RE");
+    
+    func curf = f[name];
+    std::unordered_map<std::string, judge> frame;//存储当前变量-值
+    //处理参数
+    //auto args = ctx->trailer()->arglist()->argument();——————————不对，因为如果没有参数，argument不存在，arglist是nullptr**********
+    auto arg_is = ctx->trailer()->arglist();
+    if(arg_is)
+    {
+        auto args = arg_is->argument();    
+        bool is_defau = 0;
+        for(int i = 0; i < args.size(); i++)
+        {
+            auto tests = args[i]->test();
+            if(tests.size() == 2)
+            {
+                is_defau = 1;
+                frame[tests[0]->getText()] = std::any_cast<judge>(visit(tests[1]));
+            }
+            else 
+            {
+                if(is_defau)
+                {
+                    //std::cout << "COMEHERE  " << args.size() << std::endl;
+                    throw std::runtime_error("RE");//要保证先传入不default的值
+                }
+                frame[curf.para[i]] = std::any_cast<judge>(visit(tests[0]));
+            }
+        }
+        for(int i = 0; i < curf.para.size() - curf.defaults.size(); i++)
+        {
+            //std::cout << "HEREEXIST"<<std::endl;
+            if(!frame.count(curf.para[i]))
+            {
+                throw std::runtime_error("RE");
+            }
+        }
+        for(int i = curf.para.size() - curf.defaults.size(); i < curf.para.size(); i++)
+        {
+            if(frame.count(curf.para[i])) continue;
+            frame[curf.para[i]] = curf.defaults[i + curf.defaults.size() - curf.para.size()];
+        }
+    }
+    //记录当前帧，这样运行的时候利用的是函数内部的变量
+    tot_frame.push_back(frame);
+    //运行
+    try
+    {
+        visit(curf.suite);
+    }
+    catch (returnsignal ret)
+    {
+        tot_frame.pop_back();
+        return std::any_cast<judge>(ret.sig);
+    }
+    tot_frame.pop_back();
+    return judge::none();
 }
 
 
@@ -317,22 +379,17 @@ std::any EvalVisitor::visitIf_stmt(Python3Parser::If_stmtContext *ctx)
     return std::any();
 }
 
-struct breaksignal {};
-struct continuesignal {};
-struct returnsignal
-{
-    EvalVisitor::judge sig;
-};
+
 
 std::any EvalVisitor::visitWhile_stmt(Python3Parser::While_stmtContext *ctx)
 {
     while(is_true(std::any_cast<judge>(visit(ctx->test()))))
     {
-        try 
+        try
         {
             visit(ctx->suite());
         } 
-        catch (breaksignal) 
+        catch (breaksignal)
         {
             break;
         }
@@ -340,8 +397,6 @@ std::any EvalVisitor::visitWhile_stmt(Python3Parser::While_stmtContext *ctx)
         {
             continue;
         }
-        
-
     }
     return std::any();
 }
@@ -355,4 +410,57 @@ std::any EvalVisitor::visitBreak_stmt(Python3Parser::Break_stmtContext *ctx)
 std::any EvalVisitor::visitContinue_stmt(Python3Parser::Continue_stmtContext *ctx)
 {
     throw continuesignal();
+}
+
+std::any EvalVisitor::visitReturn_stmt(Python3Parser::Return_stmtContext *ctx)
+{
+    if(ctx->testlist() ==  nullptr)
+    {
+        throw returnsignal{judge::none()};
+    }
+    judge cur = std::any_cast<judge>(visit(ctx->testlist()));
+    throw returnsignal{std::any_cast<judge>(cur)};
+}
+
+
+std::any EvalVisitor::visitFuncdef(Python3Parser::FuncdefContext *ctx)
+{
+    func curf;
+    curf.suite = ctx->suite();
+    auto args = ctx->parameters()->typedargslist();
+    if(args != nullptr)
+    {
+        auto names = args->tfpdef();
+        auto have_defau = args->test();
+        int sz = have_defau.size();
+        for(int i = 0; i < names.size(); i++)
+        {
+            curf.para.push_back(names[i]->getText());
+            if(i + sz >=names.size())
+            {
+                curf.defaults.push_back(std::any_cast<judge>(visit(have_defau[i + sz - names.size()])));
+            }
+        }
+    }
+    f[ctx->NAME()->getText()] = curf;
+    return std::any();
+}
+
+std::any EvalVisitor::visitTestlist(Python3Parser::TestlistContext *ctx)
+{
+    if(ctx->test().size() == 1)
+    {
+        return visit(ctx->test(0));
+    }
+    std::vector<judge> result;
+    for(int i = 0; i < ctx->test().size(); i++)
+    {
+        result.push_back(std::any_cast<judge>(visit(ctx->test(i))));
+    }
+    return judge::create_tuple(result);
+}
+
+std::any EvalVisitor::visitFormat_string(Python3Parser::Format_stringContext *ctx)
+{
+    return std::any();
 }

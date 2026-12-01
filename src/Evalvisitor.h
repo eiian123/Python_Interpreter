@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <unordered_map>
 #ifndef PYTHON_INTERPRETER_EVALVISITOR_H
 #define PYTHON_INTERPRETER_EVALVISITOR_H
@@ -96,7 +97,6 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 		double to_double(const judge &A);
 
 
-		std::string type_name(const judge &A);
 		bool is_true(const judge &A);
 		std::string displaying(const judge &A);
 		judge basic_func(const std::string &name, std::vector<judge> &val);
@@ -129,16 +129,30 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 		std::any visitTerm(Python3Parser::TermContext *ctx) override;
 		std::any visitArith_expr(Python3Parser::Arith_exprContext *ctx) override;
 
-		std::any visitComparison(Python3Parser::ComparisonContext *ctx);
-		std::any visitNot_test(Python3Parser::Not_testContext *ctx);
-		std::any visitAnd_test(Python3Parser::And_testContext *ctx);
-		std::any visitOr_test(Python3Parser::Or_testContext *ctx);
+		std::any visitComparison(Python3Parser::ComparisonContext *ctx) override;
+		std::any visitNot_test(Python3Parser::Not_testContext *ctx) override;
+		std::any visitAnd_test(Python3Parser::And_testContext *ctx) override;
+		std::any visitOr_test(Python3Parser::Or_testContext *ctx) override;
 
 		std::any visitSuite(Python3Parser::SuiteContext *ctx) override;
 		std::any visitIf_stmt(Python3Parser::If_stmtContext *ctx) override;
 		std::any visitWhile_stmt(Python3Parser::While_stmtContext *ctx) override;
 		std::any visitBreak_stmt(Python3Parser::Break_stmtContext *ctx) override;
 		std::any visitContinue_stmt(Python3Parser::Continue_stmtContext *ctx) override;
+
+		
+		struct func
+		{
+			std::vector<std::string> para;
+			std::vector<judge> defaults;
+			Python3Parser::SuiteContext *suite;
+		};
+		std::unordered_map<std::string, func> f;
+
+		std::any visitFuncdef(Python3Parser::FuncdefContext *ctx) override;
+		std::any visitReturn_stmt(Python3Parser::Return_stmtContext *ctx) override;
+		std::any visitTestlist(Python3Parser::TestlistContext *ctx) override;
+		std::any visitFormat_string(Python3Parser::Format_stringContext *ctx) override;
 
 };
 
