@@ -194,7 +194,7 @@ std::any EvalVisitor::visitAtom_expr(Python3Parser::Atom_exprContext *ctx)
         return basic_name(ctx->atom()->NAME()->getText(), ctx->trailer());
     }
     
-    func curf = f[name];
+    func &curf = f[name];
     std::unordered_map<std::string, judge> frame;//存储当前变量-值
     //处理参数
     //auto args = ctx->trailer()->arglist()->argument();——————————不对，因为如果没有参数，argument不存在，arglist是nullptr**********
@@ -238,7 +238,7 @@ std::any EvalVisitor::visitAtom_expr(Python3Parser::Atom_exprContext *ctx)
         frame[curf.para[i]] = curf.defaults[i + curf.defaults.size() - curf.para.size()];
     }
     //记录当前帧，这样运行的时候利用的是函数内部的变量
-    tot_frame.push_back(frame);
+    tot_frame.push_back(std::move(frame));
     //运行
     try
     {
