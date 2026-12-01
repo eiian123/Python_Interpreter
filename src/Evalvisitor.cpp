@@ -173,7 +173,7 @@ EvalVisitor::judge EvalVisitor::basic_name(const std::string &name, Python3Parse
     {
         for(auto *arg : arglist->argument())
         {
-            args.push_back(take(visit(arg->test(0))));
+            args.push_back(std::any_cast<judge>(visit(arg->test(0))));
         }
     }
     return basic_func(name, args);
@@ -359,3 +359,4 @@ bool EvalVisitor::is_equal(const judge &a, const judge &b)
     }
     return 0;
 }
+

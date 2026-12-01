@@ -50,28 +50,18 @@ void EvalVisitor::define_or_assign(const std::string &name, judge value)
     else global_vari[name] = value;
 }
 
-void EvalVisitor::assign_to(Python3Parser::TestlistContext *t, const judge &val)
-{
-    auto tests = t->test();
-    if(tests.size() == 1)
-    {
-        define_or_assign(t->test(0)->getText(), val);
-    }
-    
-}
-
 
 EvalVisitor::judge EvalVisitor::eval_rhs(Python3Parser::TestlistContext *t)
 {
     auto tests = t->test();
     if(tests.size() == 1)
     {
-        return take(visit(t->test(0)));
+        return std::any_cast<judge>(visit(t->test(0)));
     }
     std::vector<judge> res_test;
     for(auto it = tests.begin(); it != tests.end(); it++)
     {
-        res_test.push_back(take(visit(*it)));
+        res_test.push_back(std::any_cast<judge>(visit(*it)));
     }
     return judge::create_tuple(res_test);
 }
@@ -95,11 +85,25 @@ std::any EvalVisitor::visitFile_input(Python3Parser::File_inputContext *ctx)
 std::any EvalVisitor::visitExpr_stmt(Python3Parser::Expr_stmtContext *ctx)
 {
     auto lists = ctx->testlist();
-    // if(ctx->augassign())
-    // {
-    //     do_augassign(lists[0], ctx->augassign()->getText(),lists[1]);
-    //     return std::any();
-    // }
+    if(ctx->augassign())
+    {
+        auto lhs = lists[0]->test();
+        auto rhs = lists[1]->test();
+        std::vector<judge> result;
+        std::string op = ctx->augassign()->getText();
+        op = op.substr(0,op.size() - 1);
+        for(int i = 0; i < lhs.size(); i++)
+        {
+            judge lhs_val = std::any_cast<judge>(visit(lhs[i]));
+            judge rhs_val = std::any_cast<judge>(visit(rhs[i]));
+            result.push_back(binary_op(op, lhs_val, rhs_val));
+        }
+        for(int i = 0; i < lhs.size(); i++)
+        {
+            define_or_assign(lhs[i]->getText(), result[i]);
+        }
+        return std::any();
+    }
 
     if(lists.size() == 1)//表达式
     {
@@ -109,7 +113,7 @@ std::any EvalVisitor::visitExpr_stmt(Python3Parser::Expr_stmtContext *ctx)
     judge rhs = eval_rhs(lists.back());
     for(int i = lists.size() - 2; i >= 0 ; i--)
     {
-        assign_to(lists[i],rhs);
+        define_or_assign(lists[i]->getText(), rhs);
     }
     return std::any();
 }
@@ -184,21 +188,21 @@ std::any EvalVisitor::visitFactor(Python3Parser::FactorContext *ctx)
     }
     if(ctx->MINUS())
     {
-        return makeminus(take(visit(ctx->factor())));
+        return makeminus(std::any_cast<judge>(visit(ctx->factor())));
     }
     else 
     {
-        return makeplus(take(visit(ctx->factor())));
+        return makeplus(std::any_cast<judge>(visit(ctx->factor())));
     }
 }
 
 std::any EvalVisitor::visitTerm(Python3Parser::TermContext *ctx)
 {
     auto factors = ctx->factor();
-    judge tmp = take(visit(factors[0]));
+    judge tmp = std::any_cast<judge>(visit(factors[0]));
     for(int i = 1; i < factors.size(); i++)
     {
-        tmp = binary_op(ctx->muldivmod_op(i - 1)->getText(), tmp, take(visit(factors[i])));
+        tmp = binary_op(ctx->muldivmod_op(i - 1)->getText(), tmp, std::any_cast<judge>(visit(factors[i])));
     }
     return tmp;
 }
@@ -206,22 +210,23 @@ std::any EvalVisitor::visitTerm(Python3Parser::TermContext *ctx)
 std::any EvalVisitor::visitArith_expr(Python3Parser::Arith_exprContext *ctx)
 {
     auto terms = ctx->term();
-    judge tmp = take(visit(terms[0]));
+    judge tmp = std::any_cast<judge>(visit(terms[0]));
     for(int i = 1; i < terms.size(); i++)
     {
-        tmp = binary_op(ctx->addorsub_op(i - 1)->getText(), tmp, take(visit(terms[i])));
+        tmp = binary_op(ctx->addorsub_op(i - 1)->getText(), tmp, std::any_cast<judge>(visit(terms[i])));
     }
     return tmp;
 }
 
+
 std::any EvalVisitor::visitComparison(Python3Parser::ComparisonContext *ctx)
 {
-    judge lhs = take(visit(ctx->arith_expr(0)));
+    judge lhs = std::any_cast<judge>(visit(ctx->arith_expr(0)));
     if(ctx->comp_op().size() == 0) return lhs;
     int ans = 0;
     for(int i = 0; i < ctx->comp_op().size(); i++)
     {
-        judge rhs = take(visit(ctx->arith_expr(i + 1)));
+        judge rhs = std::any_cast<judge>(visit(ctx->arith_expr(i + 1)));
         std::string op = ctx->comp_op(i)->getText();
         if(op == "==" || op == "!=")
         {
@@ -236,7 +241,7 @@ std::any EvalVisitor::visitComparison(Python3Parser::ComparisonContext *ctx)
             if(op == "<=") ans = (ans <= 0);
             if(op == ">=") ans = (ans >= 0);
         }
-        if(ans == 0) return judge::create_bool(0);//非常不幸😟因为是用的judge&函数返回必须是any，所以之后再利用take转换必须保证any里面是judge类型，所以不能放int/bool*******
+        if(ans == 0) return judge::create_bool(0);//非常不幸😟因为是用的judge&函数返回必须是any，所以之后再转换必须保证any里面是judge类型，所以不能放int/bool*******
         lhs = rhs;
     }
     return judge::create_bool(1);
@@ -246,7 +251,7 @@ std::any EvalVisitor::visitNot_test(Python3Parser::Not_testContext *ctx)
 {
     if(ctx->NOT())
     {
-        judge cur = take(visit(ctx->not_test()));
+        judge cur = std::any_cast<judge>(visit(ctx->not_test()));
         if(is_true(cur)) return 1;
         return judge::create_bool(0);
     }
@@ -260,7 +265,7 @@ std::any EvalVisitor::visitAnd_test(Python3Parser::And_testContext *ctx)
     if(sz == 1) return visit(tst[0]);
     for(int i = 0; i < sz; i++)
     {
-        if(!is_true(take(visit(tst[i]))))
+        if(!is_true(std::any_cast<judge>(visit(tst[i]))))
         {
             return judge::create_bool(0);
         }
@@ -275,10 +280,79 @@ std::any EvalVisitor::visitOr_test(Python3Parser::Or_testContext *ctx)
     if(sz == 1) return visit(tst[0]);
     for(int i = 0;i < sz; i++)
     {
-        if(is_true(take(visit(tst[i]))))
+        if(is_true(std::any_cast<judge>(visit(tst[i]))))
         {
             return judge::create_bool(1);
         }
     }
     return judge::create_bool(0);
+}
+
+std::any EvalVisitor::visitSuite(Python3Parser::SuiteContext *ctx)
+{
+    if(ctx->simple_stmt())
+    {
+        return visit(ctx->simple_stmt());
+    }
+    for(int i = 0; i < ctx->stmt().size(); i++)
+    {
+        visit(ctx->stmt(i));
+    }
+    return std::any();
+}
+
+std::any EvalVisitor::visitIf_stmt(Python3Parser::If_stmtContext *ctx)
+{
+    int dep = ctx->test().size();
+    for(int i = 0; i < dep; i++)
+    {
+        judge tmp = std::any_cast<judge>(visit(ctx->test(i)));
+        if(is_true(std::any_cast<judge>(tmp)))
+        {
+            visit(ctx->suite(i));
+            return std::any();
+        }
+    }
+    if(ctx->ELSE()) visit(ctx->suite(dep));
+    return std::any();
+}
+
+struct breaksignal {};
+struct continuesignal {};
+struct returnsignal
+{
+    EvalVisitor::judge sig;
+};
+
+std::any EvalVisitor::visitWhile_stmt(Python3Parser::While_stmtContext *ctx)
+{
+    while(is_true(std::any_cast<judge>(visit(ctx->test()))))
+    {
+        try 
+        {
+            visit(ctx->suite());
+        } 
+        catch (breaksignal) 
+        {
+            break;
+        }
+        catch (continuesignal)
+        {
+            continue;
+        }
+        
+
+    }
+    return std::any();
+}
+
+
+std::any EvalVisitor::visitBreak_stmt(Python3Parser::Break_stmtContext *ctx)
+{
+    throw breaksignal();
+}
+
+std::any EvalVisitor::visitContinue_stmt(Python3Parser::Continue_stmtContext *ctx)
+{
+    throw continuesignal();
 }

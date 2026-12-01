@@ -114,10 +114,7 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 
 		judge *find_variable(const std::string &name);
 	    void define_or_assign(const std::string &name, judge val);
-
-		judge take(std::any result);
 		judge eval_rhs(Python3Parser::TestlistContext *t);
-		void assign_to(Python3Parser::TestlistContext *t, const judge &val);
 
 		std::string adapt_to_string(const std::string &s);
 		std::string deal_transform(const std::string &s);
@@ -136,6 +133,13 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 		std::any visitNot_test(Python3Parser::Not_testContext *ctx);
 		std::any visitAnd_test(Python3Parser::And_testContext *ctx);
 		std::any visitOr_test(Python3Parser::Or_testContext *ctx);
+
+		std::any visitSuite(Python3Parser::SuiteContext *ctx) override;
+		std::any visitIf_stmt(Python3Parser::If_stmtContext *ctx) override;
+		std::any visitWhile_stmt(Python3Parser::While_stmtContext *ctx) override;
+		std::any visitBreak_stmt(Python3Parser::Break_stmtContext *ctx) override;
+		std::any visitContinue_stmt(Python3Parser::Continue_stmtContext *ctx) override;
+
 };
 
 
