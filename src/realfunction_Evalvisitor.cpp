@@ -109,7 +109,6 @@ std::any EvalVisitor::visitExpr_stmt(Python3Parser::Expr_stmtContext *ctx)
         }
         return std::any();
     }
-
     if(lists.size() == 1)//表达式
     {
         visit(lists[0]);
@@ -118,7 +117,18 @@ std::any EvalVisitor::visitExpr_stmt(Python3Parser::Expr_stmtContext *ctx)
     judge rhs = eval_rhs(lists.back());
     for(int i = lists.size() - 2; i >= 0 ; i--)
     {
-        define_or_assign(lists[i]->getText(), rhs);
+        auto tests = lists[i]->test();
+        if(tests.size() == 1)
+        {
+            define_or_assign(lists[i]->getText(), rhs);
+        }
+        else
+        {
+            for(int j = 0; j < tests.size(); j++)
+            {
+                define_or_assign(tests[j]->getText(), rhs.tupleval[j]);
+            }
+        }
     }
     return std::any();
 }
@@ -189,41 +199,43 @@ std::any EvalVisitor::visitAtom_expr(Python3Parser::Atom_exprContext *ctx)
     //处理参数
     //auto args = ctx->trailer()->arglist()->argument();——————————不对，因为如果没有参数，argument不存在，arglist是nullptr**********
     auto arg_is = ctx->trailer()->arglist();
+    std::vector<Python3Parser::ArgumentContext *> args;
+    args.clear();
     if(arg_is)
     {
-        auto args = arg_is->argument();    
-        bool is_defau = 0;
-        for(int i = 0; i < args.size(); i++)
+         args = arg_is->argument();    
+    }
+    bool is_defau = 0;
+    for(int i = 0; i < args.size(); i++)
+    {
+        auto tests = args[i]->test();
+        if(tests.size() == 2)
         {
-            auto tests = args[i]->test();
-            if(tests.size() == 2)
-            {
-                is_defau = 1;
-                frame[tests[0]->getText()] = std::any_cast<judge>(visit(tests[1]));
-            }
-            else 
-            {
-                if(is_defau)
-                {
-                    //std::cout << "COMEHERE  " << args.size() << std::endl;
-                    throw std::runtime_error("RE");//要保证先传入不default的值
-                }
-                frame[curf.para[i]] = std::any_cast<judge>(visit(tests[0]));
-            }
+            is_defau = 1;
+            frame[tests[0]->getText()] = std::any_cast<judge>(visit(tests[1]));
         }
-        for(int i = 0; i < curf.para.size() - curf.defaults.size(); i++)
+        else 
         {
-            //std::cout << "HEREEXIST"<<std::endl;
-            if(!frame.count(curf.para[i]))
+            if(is_defau)
             {
-                throw std::runtime_error("RE");
+                //std::cout << "COMEHERE  " << args.size() << std::endl;
+                throw std::runtime_error("RE");//要保证先传入不default的值
             }
+            frame[curf.para[i]] = std::any_cast<judge>(visit(tests[0]));
         }
-        for(int i = curf.para.size() - curf.defaults.size(); i < curf.para.size(); i++)
+    }
+    for(int i = 0; i < curf.para.size() - curf.defaults.size(); i++)
+    {
+        //std::cout << "HEREEXIST"<<std::endl;
+        if(!frame.count(curf.para[i]))
         {
-            if(frame.count(curf.para[i])) continue;
-            frame[curf.para[i]] = curf.defaults[i + curf.defaults.size() - curf.para.size()];
+            throw std::runtime_error("RE");
         }
+    }
+    for(int i = curf.para.size() - curf.defaults.size(); i < curf.para.size(); i++)
+    {
+        if(frame.count(curf.para[i])) continue;
+        frame[curf.para[i]] = curf.defaults[i + curf.defaults.size() - curf.para.size()];
     }
     //记录当前帧，这样运行的时候利用的是函数内部的变量
     tot_frame.push_back(frame);
@@ -314,8 +326,8 @@ std::any EvalVisitor::visitNot_test(Python3Parser::Not_testContext *ctx)
     if(ctx->NOT())
     {
         judge cur = std::any_cast<judge>(visit(ctx->not_test()));
-        if(is_true(cur)) return 1;
-        return judge::create_bool(0);
+        if(is_true(cur)) return judge::create_bool(0);
+        return judge::create_bool(1);
     }
     return visit(ctx->comparison());
 }
@@ -462,5 +474,32 @@ std::any EvalVisitor::visitTestlist(Python3Parser::TestlistContext *ctx)
 
 std::any EvalVisitor::visitFormat_string(Python3Parser::Format_stringContext *ctx)
 {
-    return std::any();
+    std::string res;
+    for(int i = 0; i < ctx->children.size(); i++)
+    {
+        auto *it = dynamic_cast<antlr4::tree::TerminalNode *>(ctx->children[i]);
+        if(it)
+        {
+            if(it->getSymbol()->getType() == Python3Lexer::FORMAT_STRING_LITERAL)
+            {
+                std::string s = deal_transform(it->getText());
+                for(int i = 0; i < s.size(); i++)
+                {
+                    res += s[i];
+                    if(s[i] == '{' || s[i] == '}')
+                    {
+                        if(i < s.size() - 1 && s[i+1] == s[i])
+                        {
+                            i++;
+                        }
+                    }
+                }
+            }
+        }
+        else //说明是testlist
+        {
+            res += displaying(std::any_cast<judge>(visit(ctx->children[i])));
+        }
+    }
+    return judge::creat_str(res);
 }
