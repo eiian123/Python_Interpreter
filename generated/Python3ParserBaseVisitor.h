@@ -23,11 +23,11 @@ public:
     return visitChildren(ctx);
   }
 
-  virtual std::any visitParameters(Python3Parser::ParametersContext *ctx) override {
+  virtual std::any visitParameters(Python3Parser::ParametersContext *ctx) override {//?????????????
     return visitChildren(ctx);
   }
 
-  virtual std::any visitTypedargslist(Python3Parser::TypedargslistContext *ctx) override {
+  virtual std::any visitTypedargslist(Python3Parser::TypedargslistContext *ctx) override {//?????????????
     return visitChildren(ctx);
   }
 
@@ -43,7 +43,7 @@ public:
     return visitChildren(ctx);
   }
 
-  virtual std::any visitSmall_stmt(Python3Parser::Small_stmtContext *ctx) override {
+  virtual std::any visitSmall_stmt(Python3Parser::Small_stmtContext *ctx) override {//?????????????
     return visitChildren(ctx);
   }
 
@@ -55,7 +55,7 @@ public:
     return visitChildren(ctx);
   }
 
-  virtual std::any visitFlow_stmt(Python3Parser::Flow_stmtContext *ctx) override {
+  virtual std::any visitFlow_stmt(Python3Parser::Flow_stmtContext *ctx) override {//?????????????
     return visitChildren(ctx);
   }
 
@@ -71,7 +71,7 @@ public:
     return visitChildren(ctx);
   }
 
-  virtual std::any visitCompound_stmt(Python3Parser::Compound_stmtContext *ctx) override {
+  virtual std::any visitCompound_stmt(Python3Parser::Compound_stmtContext *ctx) override {//?????????????
     return visitChildren(ctx);
   }
 
@@ -107,7 +107,7 @@ public:
     return visitChildren(ctx);
   }
 
-  virtual std::any visitComp_op(Python3Parser::Comp_opContext *ctx) override {
+  virtual std::any visitComp_op(Python3Parser::Comp_opContext *ctx) override {//?????????????
     return visitChildren(ctx);
   }
 
@@ -115,7 +115,7 @@ public:
     return visitChildren(ctx);
   }
 
-  virtual std::any visitAddorsub_op(Python3Parser::Addorsub_opContext *ctx) override {
+  virtual std::any visitAddorsub_op(Python3Parser::Addorsub_opContext *ctx) override {//?????????????
     return visitChildren(ctx);
   }
 
@@ -123,7 +123,7 @@ public:
     return visitChildren(ctx);
   }
 
-  virtual std::any visitMuldivmod_op(Python3Parser::Muldivmod_opContext *ctx) override {
+  virtual std::any visitMuldivmod_op(Python3Parser::Muldivmod_opContext *ctx) override {//?????????????
     return visitChildren(ctx);
   }
 
@@ -151,11 +151,11 @@ public:
     return visitChildren(ctx);
   }
 
-  virtual std::any visitArglist(Python3Parser::ArglistContext *ctx) override {
+  virtual std::any visitArglist(Python3Parser::ArglistContext *ctx) override {//?????????????
     return visitChildren(ctx);
   }
 
-  virtual std::any visitArgument(Python3Parser::ArgumentContext *ctx) override {
+  virtual std::any visitArgument(Python3Parser::ArgumentContext *ctx) override {//?????????????
     return visitChildren(ctx);
   }
 

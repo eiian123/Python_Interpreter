@@ -67,12 +67,6 @@ EvalVisitor::judge EvalVisitor::eval_rhs(Python3Parser::TestlistContext *t)
 }
 
 
-struct breaksignal {};
-struct continuesignal {};
-struct returnsignal
-{
-    EvalVisitor::judge sig;
-};
 
 
 //下面开始是规定的处理函数——————————————
@@ -240,14 +234,15 @@ std::any EvalVisitor::visitAtom_expr(Python3Parser::Atom_exprContext *ctx)
     //记录当前帧，这样运行的时候利用的是函数内部的变量
     tot_frame.push_back(std::move(frame));
     //运行
-    try
+    visit(curf.suite);
+    if(judge_situation == 3)
     {
-        visit(curf.suite);
-    }
-    catch (returnsignal ret)
-    {
-        tot_frame.pop_back();
-        return std::any_cast<judge>(ret.sig);
+        judge_situation = 0;
+        if(!ret.is_none())
+        {
+            tot_frame.pop_back();
+            return ret;
+        }
     }
     tot_frame.pop_back();
     return judge::none();
@@ -371,6 +366,20 @@ std::any EvalVisitor::visitSuite(Python3Parser::SuiteContext *ctx)
     for(int i = 0; i < ctx->stmt().size(); i++)
     {
         visit(ctx->stmt(i));
+        // if(judge_situation == 1)——不对！因为suite只负责执行语句，到了while/...才真正执行
+        // {
+        //     //judge_situation = 0;
+        //     break;
+        // }
+        // if(judge_situation == 2)
+        // {
+        //     //judge_situation = 0;
+        //     continue;
+        // }
+        if(judge_situation)
+        {
+            return std::any();
+        }
     }
     return std::any();
 }
@@ -397,17 +406,20 @@ std::any EvalVisitor::visitWhile_stmt(Python3Parser::While_stmtContext *ctx)
 {
     while(is_true(std::any_cast<judge>(visit(ctx->test()))))
     {
-        try
+        visit(ctx->suite());
+        if(judge_situation == 1)
         {
-            visit(ctx->suite());
-        } 
-        catch (breaksignal)
-        {
+            judge_situation = 0;
             break;
         }
-        catch (continuesignal)
+        if(judge_situation == 2)
         {
+            judge_situation = 0;
             continue;
+        }
+        if(judge_situation == 3)
+        {
+            return std::any();
         }
     }
     return std::any();
@@ -416,22 +428,27 @@ std::any EvalVisitor::visitWhile_stmt(Python3Parser::While_stmtContext *ctx)
 
 std::any EvalVisitor::visitBreak_stmt(Python3Parser::Break_stmtContext *ctx)
 {
-    throw breaksignal();
+    judge_situation = 1;
+    return std::any();
 }
 
 std::any EvalVisitor::visitContinue_stmt(Python3Parser::Continue_stmtContext *ctx)
 {
-    throw continuesignal();
+    judge_situation = 2;
+    return std::any();
 }
 
 std::any EvalVisitor::visitReturn_stmt(Python3Parser::Return_stmtContext *ctx)
 {
     if(ctx->testlist() ==  nullptr)
     {
-        throw returnsignal{judge::none()};
+        judge_situation = 3;
+        ret = judge::none();
+        return std::any();
     }
-    judge cur = std::any_cast<judge>(visit(ctx->testlist()));
-    throw returnsignal{std::any_cast<judge>(cur)};
+    ret = std::any_cast<judge>(visit(ctx->testlist()));
+    judge_situation = 3;
+    return std::any();
 }
 
 

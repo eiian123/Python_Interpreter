@@ -134,6 +134,9 @@ class EvalVisitor : public Python3ParserBaseVisitor {
 		std::any visitAnd_test(Python3Parser::And_testContext *ctx) override;
 		std::any visitOr_test(Python3Parser::Or_testContext *ctx) override;
 
+		int judge_situation = 0;//1代表break 2代表continue 3代表return
+		judge ret;
+
 		std::any visitSuite(Python3Parser::SuiteContext *ctx) override;
 		std::any visitIf_stmt(Python3Parser::If_stmtContext *ctx) override;
 		std::any visitWhile_stmt(Python3Parser::While_stmtContext *ctx) override;
