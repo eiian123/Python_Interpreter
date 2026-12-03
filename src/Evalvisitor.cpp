@@ -10,26 +10,7 @@
 #include <utility>
 #include <vector>
 
-//专门处理int2048：判断0/转字符串/......
-//以及一些其他的类型转换
-
-std::string EvalVisitor::trans_int_to_string(const sjtu::int2048 &A)
-{
-    int n = A.digits.size();
-    if(n == 0) return "0";
-    std::string s;
-    s.reserve(n * 9 + 1);
-    if(A.sign == 0) s = '-';
-    s += std::to_string(A.digits[n - 1]);
-    for(int i = n - 2; i >= 0; i--)
-    {
-        std::string tmp = std::to_string(A.digits[i]);
-        s.append(9 - tmp.size(), '0');
-        s += tmp;
-    }
-    return s;
-}
-
+//隐式转化
 double EvalVisitor::trans_int_to_double(const sjtu::int2048 &A)
 {
     int n = A.digits.size();
@@ -42,17 +23,6 @@ double EvalVisitor::trans_int_to_double(const sjtu::int2048 &A)
     if(A.sign == 0) d = -d;
     return d;
 }
-long long EvalVisitor::trans_int_to_longlong(const sjtu::int2048 &A)
-{
-    int n = A.digits.size();
-    long long d = 0;
-    for(int i = n - 1; i >= 0; i--)
-    {
-        d = d * 1ll * 1000000000 + A.digits[i];
-    }
-    if(A.sign == 0) return -d;
-    return d;
-}
 sjtu::int2048 EvalVisitor::trans_bool_to_int2048(const judge &A)
 {
     if(A.curkind == kind::Bool)
@@ -62,7 +32,7 @@ sjtu::int2048 EvalVisitor::trans_bool_to_int2048(const judge &A)
     }
     return A.intval;
 }
-
+//basic_func相关的更多转换：
 sjtu::int2048 EvalVisitor::to_int2048(const judge &A)
 {
     if(A.curkind == kind::Bool) return sjtu::int2048(A.boolval);
@@ -87,7 +57,7 @@ double EvalVisitor::to_double(const judge &A)
     throw std::runtime_error("RUNTIME ERROR : transform tuple/none to double");
 }
 
-
+//这个函数一方面是basic_func中类似"to_bool"的意思，另一方面是realfunction中逻辑判断的依据
 bool EvalVisitor::is_true(const judge &A)
 {
     if(A.curkind == kind::None) return 0;
@@ -115,6 +85,23 @@ bool EvalVisitor::is_true(const judge &A)
     return 0;
 }
 
+//在输出的时候会用到的：
+std::string EvalVisitor::trans_int_to_string(const sjtu::int2048 &A)
+{
+    int n = A.digits.size();
+    if(n == 0) return "0";
+    std::string s;
+    s.reserve(n * 9 + 1);
+    if(A.sign == 0) s = '-';
+    s += std::to_string(A.digits[n - 1]);
+    for(int i = n - 2; i >= 0; i--)
+    {
+        std::string tmp = std::to_string(A.digits[i]);
+        s.append(9 - tmp.size(), '0');
+        s += tmp;
+    }
+    return s;
+}
 std::string EvalVisitor::displaying(const judge &A)
 {
     if(A.curkind == kind::None) return "None";
@@ -218,9 +205,9 @@ EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, const judge &a,
     {
         if(b.curkind == kind::Bool || b.curkind == kind::Int)
         {
-            long long n = trans_int_to_longlong(trans_bool_to_int2048(b));
+            sjtu::int2048 n = trans_bool_to_int2048(b);
             std::string tmp;
-            for(long long i = 0; i < n; i += 1)
+            for(sjtu::int2048 i = 0; i < n; i += 1)
             {
                 tmp += a.sval;
             }
@@ -235,9 +222,9 @@ EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, const judge &a,
     {
         if(a.curkind == kind::Bool || a.curkind == kind::Int)
         {
-            long long n = trans_int_to_longlong(trans_bool_to_int2048(a));
+            sjtu::int2048 n = trans_bool_to_int2048(a);
             std::string tmp;
-            for(long long i = 0; i < n; i += 1)
+            for(sjtu::int2048 i = 0; i < n; i += 1)
             {
                 tmp += b.sval;
             }
