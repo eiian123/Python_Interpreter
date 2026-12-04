@@ -175,7 +175,6 @@ std::any EvalVisitor::visitAtom(Python3Parser::AtomContext *ctx)
     {
         return visit(ctx->format_string());
     }
-    throw std::runtime_error("RE");
 }
 		
 std::any EvalVisitor::visitAtom_expr(Python3Parser::Atom_exprContext *ctx) 
@@ -183,7 +182,7 @@ std::any EvalVisitor::visitAtom_expr(Python3Parser::Atom_exprContext *ctx)
     if(ctx->trailer() == nullptr) return visit(ctx->atom());
     std::string name = ctx->atom()->NAME()->getText();
 
-    if(!f.count(name))
+    if(!f.count(name))//find返回的是指针！
     {
         return basic_name(ctx->atom()->NAME()->getText(), ctx->trailer());
     }
@@ -197,7 +196,7 @@ std::any EvalVisitor::visitAtom_expr(Python3Parser::Atom_exprContext *ctx)
     args.clear();
     if(arg_is)
     {
-         args = arg_is->argument();    
+         args = arg_is->argument();
     }
     bool is_defau = 0;
     for(int i = 0; i < args.size(); i++)
@@ -249,7 +248,7 @@ std::any EvalVisitor::visitAtom_expr(Python3Parser::Atom_exprContext *ctx)
 }
 
 
-std::any EvalVisitor::visitFactor(Python3Parser::FactorContext *ctx)
+std::any EvalVisitor::visitFactor(Python3Parser::FactorContext *ctx)//+/-
 {
     if(ctx->atom_expr())
     {
@@ -257,7 +256,7 @@ std::any EvalVisitor::visitFactor(Python3Parser::FactorContext *ctx)
     }
     if(ctx->MINUS())
     {
-        return makeminus(std::any_cast<judge>(visit(ctx->factor())));
+        return makeminus(std::any_cast<judge>(visit(ctx->factor())));//这里必须visit的是factor()，不是atom_expr()，因为可能正负号有好几层（当然如果有factor也没有atom_expr）
     }
     else 
     {
@@ -265,7 +264,7 @@ std::any EvalVisitor::visitFactor(Python3Parser::FactorContext *ctx)
     }
 }
 
-std::any EvalVisitor::visitTerm(Python3Parser::TermContext *ctx)
+std::any EvalVisitor::visitTerm(Python3Parser::TermContext *ctx)//乘除法
 {
     auto factors = ctx->factor();
     judge tmp = std::any_cast<judge>(visit(factors[0]));
@@ -276,7 +275,7 @@ std::any EvalVisitor::visitTerm(Python3Parser::TermContext *ctx)
     return tmp;
 }
 
-std::any EvalVisitor::visitArith_expr(Python3Parser::Arith_exprContext *ctx)
+std::any EvalVisitor::visitArith_expr(Python3Parser::Arith_exprContext *ctx)//加减法
 {
     auto terms = ctx->term();
     judge tmp = std::any_cast<judge>(visit(terms[0]));
@@ -366,7 +365,7 @@ std::any EvalVisitor::visitSuite(Python3Parser::SuiteContext *ctx)
     for(int i = 0; i < ctx->stmt().size(); i++)
     {
         visit(ctx->stmt(i));
-        // if(judge_situation == 1)——不对！因为suite只负责执行语句，到了while/...才真正执行
+        // if(judge_situation == 1)——不对！因为suite只负责执行语句，到了while/...才真正执行***********************************
         // {
         //     //judge_situation = 0;
         //     break;

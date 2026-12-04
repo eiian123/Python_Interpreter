@@ -200,7 +200,7 @@ EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, const judge &a,
     {
         return judge::creat_str(a.sval + b.sval);
     }
-    //if(b.curkind == kind::Str) swap(a,b);——此处不能交换，因为op有顺序
+    //if(b.curkind == kind::Str) swap(a,b);——此处不能交换，因为op有顺序***********************************
     if(op == "*" && a.curkind == kind::Str)
     {
         if(b.curkind == kind::Bool || b.curkind == kind::Int)
@@ -281,7 +281,6 @@ EvalVisitor::judge EvalVisitor::binary_op(const std::string &op, const judge &a,
     float_division_mod(tmp1, tmp2, q, r);
     if(op == "//") return judge::creat_float(q);
     if(op == "%") return judge::creat_float(r);
-    throw std::runtime_error("RE");
 }
 
 int EvalVisitor::compare(const judge &a, const judge &b)
